@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="en" data-type="software">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MixGuard: a private wallet security checkup for BNB Chain</title>
+<meta name="description" content="Find and revoke risky token approvals on BNB Chain, with every request routed through the Nym mixnet so the RPC never sees your IP.">
+<meta name="page-type" content="software">
+<meta name="site-kind" content="software">
+<meta property="og:type" content="website">
+<meta property="og:title" content="MixGuard: check your BNB Chain approvals over the Nym mixnet">
+<meta property="og:description" content="Risky approvals found and revoked, and the RPC only ever sees a Nym exit.">
+<meta property="og:image" content="https://officialjam.github.io/mixguard/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<meta name="theme-color" content="#EEF2F6">
+<style>
+/* Quality line: a judge knows in five seconds what MixGuard does, and sees the proof
+   (real output, transactions, the Routing Report) without leaving the page.
+   Newsreader: an editorial serif, the tone of a security advisory. JetBrains Mono: the product is a CLI. */
+@font-face{font-family:"Newsreader";src:url(assets/newsreader-latin-500-normal.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"Newsreader";src:url(assets/newsreader-latin-600-normal.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"JetBrains Mono";src:url(assets/jetbrains-mono-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"JetBrains Mono";src:url(assets/jetbrains-mono-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:swap}
+:root{
+  --bg:#EEF2F6; --surface:#E2E8EF; --text:#0B1220; --text-muted:#4A5568; --line:#C9D2DC;
+  --term:#0B1220; --term-bar:#141E30; --term-text:#D6DEE8; --term-muted:#8A97A8;
+  --accent:#0B7A50;        /* the one action, on paper: 4.8:1 on --bg, white on it 5.4:1 */
+  --accent-dark:#3DDC97;   /* the same idea on the terminal: 10.6:1 on --term */
+  --danger:#FF6B6B;        /* CRITICAL, on the terminal only: 6.8:1 */
+  --serif:"Newsreader",Georgia,serif; --mono:"JetBrains Mono",ui-monospace,monospace;
+  --wrap:min(100% - 2*var(--gut),1240px); --gut:24px;
+  --r-s:6px; --r-m:12px; --r-l:18px;
+  --ease:cubic-bezier(.2,.7,.2,1);
+}
+@media (min-width:768px){:root{--gut:48px}}
+@media (min-width:1280px){:root{--gut:100px}}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:88px}
+body{background:var(--bg);color:var(--text);font-family:var(--serif);font-weight:500;font-size:18px;line-height:1.5;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+::selection{background:var(--text);color:var(--bg)}
+a{color:inherit}
+img,video{display:block;max-width:100%}
+h1,h2,h3{font-weight:600;letter-spacing:-0.012em;text-wrap:balance}
+p{text-wrap:pretty}
+.wrap{width:var(--wrap);margin-inline:auto}
+.mono{font-family:var(--mono);font-weight:400}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:4px}
+.skip-link{position:absolute;left:16px;top:-60px;background:var(--text);color:var(--bg);padding:12px 16px;border-radius:var(--r-s);z-index:60;text-decoration:none;font-family:var(--mono);font-size:15px}
+.skip-link:focus{top:12px}
+
+/* nav */
+.nav{position:fixed;inset:0 0 auto;z-index:50;background:var(--bg);border-bottom:1px solid var(--line)}
+.nav__bar{display:flex;align-items:center;gap:32px;height:72px}
+.nav__logo{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:600;font-size:22px;letter-spacing:-0.01em;min-height:44px}
+.nav__logo img{width:32px;height:32px}
+.nav__links{display:flex;gap:28px}
+.nav__logo{margin-right:auto}
+.nav__links a,.link{font-family:var(--mono);font-size:14px;text-decoration:none;background:linear-gradient(currentColor,currentColor) 0 100%/0 1px no-repeat;transition:background-size .25s var(--ease);padding:12px 0}
+.nav__links a:hover,.link:hover{background-size:100% 1px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:0 22px;border-radius:var(--r-s);font-family:var(--mono);font-size:15px;text-decoration:none;border:1px solid transparent;transition:transform .2s var(--ease),background-color .2s var(--ease),border-color .2s var(--ease)}
+.btn--primary{background:var(--accent);color:#fff}
+.btn--primary:hover{background:#086642;transform:translateY(-1px)}
+.btn--ghost{border-color:var(--text);color:var(--text)}
+.btn--ghost:hover{background:var(--text);color:var(--bg);transform:translateY(-1px)}
+.btn:active{transform:translateY(1px) scale(.98)}
+.btn svg{transition:transform .2s var(--ease)}
+.btn:hover svg{transform:translateX(3px)}
+.nav__toggle{display:none}
+
+/* sections */
+section{padding:144px 0}
+.section--surface{background:var(--surface)}
+h2{font-size:clamp(34px,4.2vw,56px);line-height:1.08;max-width:18ch}
+.lead{font-size:20px;line-height:1.45;color:var(--text-muted);max-width:44ch;margin-top:20px}
+.head{margin-bottom:56px}
+
+/* hero */
+.hero{padding:136px 0 0;text-align:center;overflow:hidden;min-height:74vh}
+.hero h1{font-size:clamp(44px,5vw,72px);line-height:1.04;max-width:16ch;margin-inline:auto}
+.hero .lead{margin:24px auto 0;max-width:56ch}
+.hero__actions{display:flex;gap:16px;justify-content:center;margin-top:32px;flex-wrap:wrap}
+.facts{list-style:none;display:flex;justify-content:center;gap:40px;margin-top:24px;font-family:var(--mono);font-size:14px;color:var(--text-muted);flex-wrap:wrap}
+.facts li{display:flex;align-items:center;gap:10px}
+.facts svg{flex:none;color:var(--accent)}
+.hero__window{margin-top:32px}
+@media (min-width:640px) and (max-width:1279px){.hero{padding-top:112px}.hero h1{font-size:56px}.facts{gap:28px;font-size:13px}}
+
+/* terminal */
+.term{background:var(--term);color:var(--term-text);border-radius:var(--r-l) var(--r-l) 0 0;text-align:left;overflow:hidden}
+.term--whole{border-radius:var(--r-l)}
+.term__bar{display:flex;align-items:center;gap:8px;height:44px;padding:0 20px;background:var(--term-bar)}
+.term__bar i{width:12px;height:12px;border-radius:50%;background:#2A3850}
+.term__bar span{margin-left:12px;font-family:var(--mono);font-size:14px;color:var(--term-muted)}
+.term pre{font-family:var(--mono);font-size:16px;line-height:1.7;padding:28px 32px 36px;overflow-x:auto;white-space:pre}
+.t-m{color:var(--term-muted)} .t-a{color:var(--accent-dark)} .t-d{color:var(--danger);font-weight:700} .t-b{color:#fff;font-weight:700}
+.t-crit{display:inline-block;width:calc(100% + 64px);background:rgba(255,107,107,.12);margin:0 -32px;padding:0 32px}
+
+/* problem */
+.split{display:grid;grid-template-columns:repeat(12,1fr);gap:24px;align-items:start}
+.split > :first-child{grid-column:1 / span 6}
+.split > :last-child{grid-column:8 / span 5}
+.sees{background:var(--term);color:var(--term-text);border-radius:var(--r-l);padding:40px}
+.sees h3{font-size:24px;line-height:1.2;color:#fff;margin-bottom:28px}
+.sees dl{display:grid;gap:22px}
+.sees dt{font-family:var(--mono);font-size:14px;color:var(--term-muted);margin-bottom:6px}
+.sees dd{font-family:var(--mono);font-size:20px;line-height:1.4}
+.sees p{font-size:16px;color:var(--term-muted);margin-top:28px;line-height:1.45}
+.body{font-size:20px;line-height:1.5;max-width:40ch;margin-top:24px}
+
+/* demo */
+.demo{display:grid;grid-template-columns:repeat(12,1fr);gap:24px;align-items:start}
+.demo__video{grid-column:1 / span 7;border-radius:var(--r-l);overflow:hidden;background:var(--bg);border:1px solid var(--line);aspect-ratio:16/9}
+.demo__video video{width:100%;height:100%;object-fit:cover}
+.txs{grid-column:9 / span 4;list-style:none;display:grid;gap:0}
+.txs li{padding:22px 0;border-top:1px solid var(--line)}
+.txs li:last-child{border-bottom:1px solid var(--line)}
+.txs strong{display:block;font-weight:600;font-size:19px;line-height:1.35}
+.txs a{display:inline-block;margin-top:6px;font-family:var(--mono);font-size:14px;color:var(--accent);text-decoration:none;padding:8px 0;min-height:44px;background:linear-gradient(currentColor,currentColor) 0 80%/0 1px no-repeat;transition:background-size .25s var(--ease)}
+.txs a:hover{background-size:100% 1px}
+
+/* privacy */
+.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:24px}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:var(--r-m);padding:32px 32px 36px}
+.card code{display:block;font-family:var(--mono);font-size:15px;color:var(--accent);margin-bottom:14px}
+.card h3{font-size:24px;line-height:1.2;margin-bottom:10px}
+.card p{color:var(--text-muted);font-size:18px;line-height:1.45;max-width:46ch}
+
+/* report */
+.report{display:grid;grid-template-columns:repeat(12,1fr);gap:24px;align-items:start}
+.report table{border-collapse:collapse;width:100%}
+.report__sum{grid-column:1 / span 6}
+.report__side{grid-column:8 / span 5;display:grid;gap:40px}
+.report__sum td{padding:16px 0;border-bottom:1px solid var(--line);font-size:19px}
+.report__sum tr:first-child td{border-top:1px solid var(--line)}
+.report__sum td.r{text-align:right;font-family:var(--mono);font-weight:700;font-size:15px;color:var(--accent)}
+.report h3{font-size:22px;margin-bottom:12px}
+.kv td,.kv th{font-family:var(--mono);font-size:15px;padding:8px 0;text-align:left;font-weight:400}
+.kv th{color:var(--text-muted);font-size:14px}
+.kv td:first-child{color:var(--text-muted);padding-right:24px}
+.kv .n{text-align:right;padding-left:24px}
+.report__more{grid-column:1 / span 6;margin-top:-8px}
+
+/* quickstart */
+.qs{display:grid;grid-template-columns:repeat(12,1fr);gap:24px;align-items:start}
+.qs .term{grid-column:1 / -1}
+.qs pre{font-size:16px}
+
+/* close */
+.close{text-align:center;padding:160px 0}
+.close h2{margin-inline:auto;max-width:20ch}
+.close .lead{margin-inline:auto}
+.close .hero__actions{margin-top:40px}
+
+/* footer */
+.footer{border-top:1px solid var(--line);padding:48px 0 56px}
+.footer__row{display:flex;justify-content:space-between;align-items:center;gap:24px;flex-wrap:wrap}
+.footer__end{display:flex;align-items:center;gap:40px;flex-wrap:wrap;justify-content:flex-end}
+.footer p{font-family:var(--mono);font-size:14px;color:var(--text-muted)}
+.footer nav{display:flex;gap:28px}
+
+/* motion: one entrance, one replay of the demo terminal, hover states; nothing under reduced motion */
+@media (prefers-reduced-motion:no-preference){
+  .js .enter{opacity:0;transform:translateY(12px);animation:enter .4s var(--ease) forwards}
+  .js .enter:nth-child(2){animation-delay:.08s} .js .enter:nth-child(3){animation-delay:.16s} .js .enter:nth-child(4){animation-delay:.24s} .js .enter:nth-child(5){animation-delay:.32s}
+  @keyframes enter{to{opacity:1;transform:none}}
+  .js .play .ln{opacity:0;transition:opacity .25s linear}
+  .js .play.on .ln{opacity:1}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+
+/* tablet and phone */
+@media (max-width:1023px){
+  .split > :first-child,.split > :last-child,.demo__video,.txs,.report__sum,.report__side{grid-column:1 / -1}
+  .split,.demo,.report{row-gap:48px}
+  .nav__links{display:none}
+  section{padding:112px 0}
+  .term pre{white-space:pre-wrap;overflow-wrap:anywhere}
+}
+@media (max-width:639px){
+  section{padding:88px 0}
+  .hero{padding-top:128px}
+  .nav__actions .btn{padding:0 16px}
+  .facts{flex-direction:column;align-items:flex-start;gap:12px;width:fit-content;margin-inline:auto;text-align:left}
+  .hero .hero__actions{gap:12px;flex-wrap:nowrap}
+  .hero .hero__actions .btn{flex:1;padding:0 12px;font-size:14px}
+  .hero__window{margin-top:40px;height:150px;overflow:hidden;-webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent)}
+  .facts{margin-top:28px}
+  .close .hero__actions{flex-direction:column}
+  .cards{grid-template-columns:1fr;gap:16px}
+  .card{padding:24px}
+  .term pre{font-size:13px;padding:20px 20px 28px;white-space:pre-wrap;overflow-wrap:anywhere}
+  .term__bar span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .t-crit{width:calc(100% + 40px);margin:0 -20px;padding:0 20px}
+  .sees{padding:28px}
+  .sees dd{font-size:17px}
+  .footer__row,.footer__end{flex-direction:column;align-items:flex-start;gap:20px}
+}
+</style>
+</head>
+<body>
+<header class="nav">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top">Skip to content</a>
+    <a class="nav__logo" href="#top"><img src="assets/logo.svg" alt="" width="32" height="32">MixGuard</a>
+    <nav class="nav__links" aria-label="Main">
+      <a href="#problem">The leak</a>
+      <a href="#demo">Demo</a>
+      <a href="#privacy">How it works</a>
+      <a href="#report">Routing Report</a>
+      <a href="#quickstart">Quickstart</a>
+    </nav>
+    <div class="nav__actions"><a class="btn btn--primary" href="https://github.com/officialjam/mixguard">Get the code</a></div>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero" aria-labelledby="h1">
+    <div class="wrap">
+      <h1 id="h1" class="enter">Your RPC never learns who asked</h1>
+      <p class="lead enter">MixGuard finds and revokes risky token approvals on BNB Chain, sending every request through the Nym mixnet.</p>
+      <div class="hero__actions enter">
+        <a class="btn btn--primary" href="https://github.com/officialjam/mixguard">Get the code
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <a class="btn btn--ghost" href="#demo">Watch the demo</a>
+      </div>
+      <ul class="facts enter">
+        <li><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>28 of 28 demo requests went through Nym</li>
+        <li><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Fail-closed: no direct fallback</li>
+        <li><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Keys stay on your machine</li>
+      </ul>
+      <div class="hero__window enter">
+        <div class="term" role="img" aria-label="MixGuard checkup output: an unlimited WBNB approval to an unknown plain wallet is rated critical.">
+          <div class="term__bar"><i></i><i></i><i></i><span>npm run mixguard -- checkup --discover</span></div>
+<pre><span class="t-m">Wallet</span> 0xfebf78d61eF611f5Ee6FedF0084792a67fcbB7A7 <span class="t-m">(BSC testnet)</span>
+  <span class="t-m">approvals   :</span> 2 live, out of 8 token/spender pairs checked
+<span class="t-crit">    <span class="t-d">[CRITICAL]</span> <span class="t-b">WBNB → Unknown spender 0x01a2…d7f8: UNLIMITED</span></span>
+<span class="t-crit">        <span class="t-m">spender is a plain wallet, not a contract: a common sign of a phishing approval</span></span>
+    [MEDIUM] WBNB → PancakeSwap v2 Router (testnet) 0xD99D…50D1: UNLIMITED
+  <span class="t-m">verdict     :</span> <span class="t-d">CRITICAL.</span> Review the approvals above.</pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="problem" class="section--surface" aria-labelledby="problem-h">
+    <div class="wrap split">
+      <div>
+        <h2 id="problem-h">A checkup leaks who you are</h2>
+        <p class="body">Approval checkers query RPC nodes from your own connection. The provider can log your IP beside every wallet you check, and tie where you are to what you hold.</p>
+      </div>
+      <div class="sees">
+        <h3>What the BSC RPC sees when you check 0xfebf…B7A7</h3>
+        <dl>
+          <div><dt>asked directly</dt><dd>your IP address</dd></div>
+          <div><dt>asked through MixGuard</dt><dd><span class="t-a">185.100.84.192</span>, a Nym exit</dd></div>
+        </dl>
+        <p>From the Routing Report run on 30 Dec 2026. The RPC still sees which wallet was asked about, not who asked.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="demo" aria-labelledby="demo-h">
+    <div class="wrap">
+      <div class="head">
+        <h2 id="demo-h">Caught, revoked, checked again</h2>
+        <p class="lead">A testnet burner got a simulated phishing approval. MixGuard flagged it and revoked it, all over the mixnet.</p>
+      </div>
+      <div class="demo">
+        <div class="demo__video">
+          <video controls muted playsinline preload="none" poster="assets/demo-poster.jpg" width="1280" height="720">
+            <source src="assets/mixguard-demo.mp4" type="video/mp4">
+          </video>
+        </div>
+        <ol class="txs">
+          <li><strong>Normal approval to the PancakeSwap v2 router</strong><a href="https://testnet.bscscan.com/tx/0xe71973f7a9f10685ddb81d44a08bdfda7c5d2f6ce7a664b348c326e577232ca2">0xe719…2ca2 on BscScan</a></li>
+          <li><strong>Unlimited WBNB approval to a plain wallet</strong><a href="https://testnet.bscscan.com/tx/0x59e92b2dfae9c3f08c7302b13e5981c65cbfbb9572e21f0a73e584a34201a99b">0x59e9…a99b on BscScan</a></li>
+          <li><strong>Revoke, signed locally and sent through Nym</strong><a href="https://testnet.bscscan.com/tx/0xc8b8378ed2d5d50a590a645137609fe12a61b00ab23b0956832e526c7e573ccf">0xc8b8…3ccf on BscScan</a></li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section id="privacy" class="section--surface" aria-labelledby="privacy-h">
+    <div class="wrap">
+      <div class="head">
+        <h2 id="privacy-h">Privacy that fails closed</h2>
+        <p class="lead">Four layers keep traffic on the mixnet, and say so when something tries to leave it.</p>
+      </div>
+      <div class="cards">
+        <article class="card"><code>privateFetch</code><h3>One network path</h3><p>Built on Nym's mix-fetch. If the tunnel is down, requests stop instead of falling back to a direct connection.</p></article>
+        <article class="card"><code>leak guard</code><h3>Direct calls throw</h3><p>After setup, any fetch or HTTP request to a host outside the tunnel raises an error.</p></article>
+        <article class="card"><code>bypass detector</code><h3>Every socket named</h3><p>Node's socket channel records each new connection, so a route around the mixnet shows in the report.</p></article>
+        <article class="card"><code>local signing</code><h3>Keys never leave</h3><p>The revoke is signed on your machine; only the signed transaction crosses the mixnet.</p></article>
+      </div>
+    </div>
+  </section>
+
+  <section id="report" aria-labelledby="report-h">
+    <div class="wrap">
+      <div class="head">
+        <h2 id="report-h">A report that tries to leak on purpose</h2>
+        <p class="lead"><span class="mono">npm run report</span> lists every flow, compares source IPs and checks that the guard catches a deliberate leak.</p>
+      </div>
+      <div class="report">
+        <table class="report__sum" aria-label="Routing Report results">
+          <tr><td>Outbound flows</td><td class="r">PASS</td></tr>
+          <tr><td>Source IP seen by an echo service</td><td class="r">PASS</td></tr>
+          <tr><td>Bypass check on app flows</td><td class="r">PASS</td></tr>
+          <tr><td>Deliberate leak caught</td><td class="r">PASS</td></tr>
+          <tr><td>Latency, mixnet against direct</td><td class="r">PASS</td></tr>
+        </table>
+        <div class="report__side">
+          <div>
+            <h3>Source IP</h3>
+            <table class="kv"><tr><td>through Nym</td><td>185.100.84.192</td></tr><tr><td>direct</td><td>203.0.113.7 (redacted)</td></tr></table>
+          </div>
+          <div>
+            <h3>The price of privacy</h3>
+            <table class="kv">
+              <tr><th></th><th class="n">mixnet</th><th class="n">direct</th></tr>
+              <tr><td>full checkup</td><td class="n">13.6 s</td><td class="n">0.5 s</td></tr>
+              <tr><td>latest block</td><td class="n">0.74 s</td><td class="n">0.31 s</td></tr>
+              <tr><td>gas price</td><td class="n">0.80 s</td><td class="n">0.39 s</td></tr>
+            </table>
+          </div>
+        </div>
+        <p class="report__more"><a class="link" href="https://github.com/officialjam/mixguard/blob/main/reports/ROUTING_REPORT.md">Read the full Routing Report</a></p>
+      </div>
+    </div>
+  </section>
+
+  <section id="quickstart" class="section--surface" aria-labelledby="qs-h">
+    <div class="wrap">
+      <div class="head">
+        <h2 id="qs-h">Four commands to a private checkup</h2>
+        <p class="lead">Needs Node.js 24.2 or newer. Checks run read-only; mainnet writes stay off unless you turn them on.</p>
+      </div>
+      <div class="qs">
+        <div class="term term--whole">
+          <div class="term__bar"><i></i><i></i><i></i><span>terminal</span></div>
+<pre><span class="t-m">$</span> git clone https://github.com/officialjam/mixguard && cd mixguard
+<span class="t-m">$</span> npm install
+<span class="t-m">$</span> npm run mixguard -- checkup --address 0xYourWallet --discover
+<span class="t-m">$</span> npm run report</pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="close" aria-labelledby="close-h">
+    <div class="wrap">
+      <h2 id="close-h">Fourteen seconds, and the RPC never sees you</h2>
+      <p class="lead">A full checkup through the mixnet takes about 13.6 seconds. Your IP stays out of the logs.</p>
+      <div class="hero__actions">
+        <a class="btn btn--primary" href="https://github.com/officialjam/mixguard">Get the code</a>
+        <a class="btn btn--ghost" href="#demo">Watch the demo</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap footer__row">
+    <a class="nav__logo" href="#top"><img src="assets/logo.svg" alt="" width="28" height="28">MixGuard</a>
+    <div class="footer__end">
+      <p>Built for the BNB Privacy Hackathon, Nym track. 2027.</p>
+      <nav aria-label="Footer">
+        <a class="link" href="https://github.com/officialjam/mixguard">GitHub</a>
+        <a class="link" href="https://github.com/officialjam/mixguard/blob/main/reports/ROUTING_REPORT.md">Routing Report</a>
+      </nav>
+    </div>
+  </div>
+</footer>
+<script>
+document.documentElement.classList.add('js');
+/* The demo terminal in the hero reveals its lines once, when it first comes into view. */
+(() => {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
+  const pre = document.querySelector('.hero .term pre');
+  if (!pre) return;
+  const lines = pre.innerHTML.split('\n');
+  pre.innerHTML = lines.map(l => '<span class="ln">' + l + '</span>').join('\n');
+  pre.classList.add('play');
+  const spans = [...pre.querySelectorAll('.ln')];
+  new IntersectionObserver((entries, obs) => {
+    if (!entries[0].isIntersecting) return;
+    obs.disconnect();
+    spans.forEach((s, i) => setTimeout(() => s.style.opacity = 1, 500 + i * 260));
+    setTimeout(() => pre.classList.add('on'), 500 + spans.length * 260);
+  }, { threshold: 0.1 }).observe(pre.closest('.hero__window'));
+})();
+</script>
+</body>
+</html>

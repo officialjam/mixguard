@@ -6,6 +6,8 @@ A wallet security checkup for BNB Chain that routes every request through the **
 
 Built for the **BNB Privacy Hackathon**, Nym track (Network Privacy for Wallets, Apps and Agents).
 
+Website: **https://officialjam.github.io/mixguard/**
+
 ![What the BSC RPC sees with and without MixGuard](media/screenshots/cover.png)
 
 ## Why
@@ -106,6 +108,7 @@ test/          offline tests (node:test)
 docs/          track rules and research notes
 media/         logo, screenshots, launch clip
 video/         Remotion source for the launch clip
+web/           the project website (served by GitHub Pages from the gh-pages branch)
 ```
 
 Contract addresses come from PancakeSwap's developer docs and token list, BNB Chain's docs and Chainlink's directory (see `src/chain/addresses.ts`). Every one is checksum-validated by the tests.
