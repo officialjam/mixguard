@@ -1,0 +1,29 @@
+{
+  "name": "bnb-privacy-hack",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "MixGuard: a private wallet security checkup for BNB Chain that routes every request through the Nym mixnet.",
+  "engines": {
+    "node": ">=24.2.0"
+  },
+  "scripts": {
+    "mixguard": "tsx src/cli.ts",
+    "checkup": "tsx src/cli.ts checkup",
+    "report": "tsx src/cli.ts report",
+    "demo": "bash scripts/demo.sh",
+    "spike": "node spikes/01-hello-mixnet.mjs",
+    "test": "node --import tsx --test --test-reporter=spec test/*.test.ts",
+    "typecheck": "tsc --noEmit",
+    "live-check": "bash scripts/live-check.sh"
+  },
+  "dependencies": {
+    "@nymproject/mix-fetch": "3.1.2",
+    "tsx": "4.23.18",
+    "viem": "2.58.16"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "typescript": "5.9.3"
+  }
+}

@@ -1,0 +1,159 @@
+{
+  "generatedAt": "2026-12-30T22:39:28.218Z",
+  "nodeVersion": "25.2.1",
+  "mixFetchVersion": "3.1.2",
+  "setupMs": 8048,
+  "config": {
+    "failPolicy": "fail-closed",
+    "coverTraffic": true,
+    "poisson": true,
+    "exit": "automatic discovery"
+  },
+  "flows": [
+    {
+      "flow": "BSC mainnet RPC: eth_chainId, eth_blockNumber, eth_call",
+      "destination": "bsc-dataseed.bnbchain.org",
+      "route": "mixnet",
+      "reason": ""
+    },
+    {
+      "flow": "BSC testnet RPC: eth_getBalance, eth_gasPrice",
+      "destination": "bsc-testnet-dataseed.bnbchain.org",
+      "route": "mixnet",
+      "reason": ""
+    },
+    {
+      "flow": "Echo service (source-IP check): GET /",
+      "destination": "api.ipify.org",
+      "route": "mixnet",
+      "reason": ""
+    },
+    {
+      "flow": "DNS for the hosts above",
+      "destination": "resolved inside the tunnel",
+      "route": "mixnet",
+      "reason": ""
+    },
+    {
+      "flow": "Nym topology and exit discovery (nym-api)",
+      "destination": "validator.nymtech.net:443",
+      "route": "clearnet",
+      "reason": "The tunnel itself: the client needs the topology before it can send a packet into the mixnet."
+    },
+    {
+      "flow": "Nym entry gateway (WebSocket)",
+      "destination": "nym-gateway-01.swisscryptonodes.ch:9001",
+      "route": "clearnet",
+      "reason": "The tunnel itself: carries the mixnet packets. Sees our IP, not our destinations."
+    },
+    {
+      "flow": "Leak test: direct fetch() (report only)",
+      "destination": "bsc-dataseed.bnbchain.org",
+      "route": "clearnet",
+      "reason": "Deliberate, to prove the guard blocks it. No socket is opened."
+    },
+    {
+      "flow": "Leak test: raw TCP socket (report only)",
+      "destination": "example.com:443",
+      "route": "clearnet",
+      "reason": "Deliberate, to prove the detector catches it. No data is sent."
+    },
+    {
+      "flow": "Source-IP baseline (report only)",
+      "destination": "api.ipify.org",
+      "route": "clearnet",
+      "reason": "Direct side of the source-IP comparison. Runs after the app flows."
+    },
+    {
+      "flow": "Latency baseline (report only)",
+      "destination": "bsc-dataseed.bnbchain.org, bsc-testnet-dataseed.bnbchain.org",
+      "route": "clearnet",
+      "reason": "Direct side of the latency comparison. Runs after the app flows."
+    }
+  ],
+  "sourceIp": {
+    "ok": true,
+    "service": "https://api.ipify.org",
+    "mixnetIp": "185.100.84.192",
+    "directIpShown": "203.0.113.7",
+    "differ": true
+  },
+  "bypass": {
+    "supported": true,
+    "setupEndpoints": [
+      {
+        "endpoint": "validator.nymtech.net:443",
+        "count": 3
+      },
+      {
+        "endpoint": "nym-gateway-01.swisscryptonodes.ch:9001",
+        "count": 2
+      }
+    ],
+    "appEndpoints": [],
+    "appBypassHosts": [],
+    "udpSocketsInApp": 0,
+    "guardBlockedInApp": [],
+    "leakTest": {
+      "guardBlocked": true,
+      "guardError": "LeakError",
+      "detectorCaught": true,
+      "detectorHost": "example.com"
+    }
+  },
+  "latency": [
+    {
+      "flow": "BSC mainnet: latest block (eth_blockNumber)",
+      "mixnetMs": [
+        741,
+        614,
+        749
+      ],
+      "directMs": [
+        1371,
+        297,
+        313
+      ]
+    },
+    {
+      "flow": "BSC mainnet: full checkup in one Multicall3 eth_call (8 tokens × 7 spenders)",
+      "mixnetMs": [
+        13415,
+        13643,
+        19929
+      ],
+      "directMs": [
+        598,
+        495,
+        323
+      ]
+    },
+    {
+      "flow": "BSC testnet: balance (eth_getBalance)",
+      "mixnetMs": [
+        8150,
+        762,
+        721
+      ],
+      "directMs": [
+        1632,
+        375,
+        374
+      ]
+    },
+    {
+      "flow": "BSC testnet: gas price (eth_gasPrice)",
+      "mixnetMs": [
+        804,
+        587,
+        885
+      ],
+      "directMs": [
+        378,
+        387,
+        388
+      ]
+    }
+  ],
+  "sampleAddress": "0x000000000000000000000000000000000000dEaD"
+}
