@@ -19,10 +19,10 @@ Examples the organisers give: a BSC wallet or dApp routing its RPC traffic, a sh
 
 ## Required Routing Report
 
-- [ ] List **every outbound flow** as mixnet or clearnet, with a reason for each clearnet exception
-- [ ] Compare the **source IP** an echo service sees with and without the mixnet
-- [ ] Show the **check that detects or prevents** an accidental bypass of the mixnet
-- [ ] Compare **latency for at least three real flows** with and without the mixnet
+- [x] List **every outbound flow** as mixnet or clearnet, with a reason for each clearnet exception
+- [x] Compare the **source IP** an echo service sees with and without the mixnet
+- [x] Show the **check that detects or prevents** an accidental bypass of the mixnet
+- [x] Compare **latency for at least three real flows** with and without the mixnet
 
 ## Judging
 
@@ -39,10 +39,10 @@ Grid trading, MEV-sensitive swaps, bulk uploads, B402 merchant-to-facilitator tr
 
 ## Every HackQuest submission needs
 
-- [ ] Project codebase (repo link)
-- [ ] App website
-- [ ] X post introducing the product
-- [ ] Video pitch
+- [x] Project codebase (repo link)
+- [x] App website
+- [x] X post introducing the product
+- [x] Video pitch
 
 ## Builder resources (from the track page)
 

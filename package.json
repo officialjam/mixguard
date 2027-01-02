@@ -1,7 +1,8 @@
 {
-  "name": "bnb-privacy-hack",
+  "name": "mixguard",
   "version": "0.2.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "description": "MixGuard: a private wallet security checkup for BNB Chain that routes every request through the Nym mixnet.",
   "engines": {

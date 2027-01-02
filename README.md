@@ -32,7 +32,7 @@ Approval checkers and wallet dashboards send your wallet addresses to RPC nodes 
 | Bypass detector | Records every new TCP socket on Node's `net.client.socket` channel, so a connection that goes around the mixnet is named in the report. |
 | Flow registry | Every request is recorded with its route, so Part 1 of the Routing Report is generated, not written by hand. |
 
-What the mixnet does **not** hide: the RPC node still sees which addresses are queried (just not who asked), transactions are public on-chain, and Telegram sees the bot token and message.
+What the mixnet does **not** hide: the RPC node still sees which addresses are queried (just not who asked), transactions are public on-chain, and Telegram sees the bot token and message. Passing multiple `--address` values in one checkup batches them into a single Multicall3 call, which tells the RPC those addresses were checked together; run one checkup per wallet if you want them kept unlinked.
 
 ## Testnet demo results
 
@@ -118,3 +118,7 @@ Contract addresses come from PancakeSwap's developer docs and token list, BNB Ch
 - [PLAN.md](PLAN.md): idea, scope, schedule, risks
 - [docs/track-requirements.md](docs/track-requirements.md): Nym track rules as a checklist
 - [docs/nym-notes.md](docs/nym-notes.md): facts from the Nym and BNB docs this build relies on
+
+## License
+
+[MIT](LICENSE)
